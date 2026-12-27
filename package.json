@@ -1,7 +1,7 @@
 {
   "name": "albert-ai-pro",
   "version": "4.0.1-rc.84",
-  "description": "Albert AI Pro \u2014 persistent workspace assistant integration",
+  "description": "Albert AI Pro — persistent workspace assistant integration",
   "main": "server.js",
   "engines": {
     "node": ">=22.0.0"
@@ -22,19 +22,22 @@
   },
   "dependencies": {
     "@google/genai": "3.8.0",
+    "argon2": "^0.44.0",
+    "connect-pg-simple": "^10.0.0",
     "docx": "^8.5.0",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
+    "express-session": "^1.18.1",
     "helmet": "^8.1.0",
     "jszip": "^3.10.1",
     "mammoth": "^1.8.0",
     "multer": "^2.0.2",
     "pdf-parse": "^1.1.1",
-    "xlsx": "^0.18.5",
-    "express-session": "^1.18.1",
-    "connect-pg-simple": "^10.0.0",
     "pg": "^8.16.3",
-    "argon2": "^0.44.0",
+    "xlsx": "^0.18.5",
     "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@prisma/prisma7": "^7.10.1"
   }
 }
