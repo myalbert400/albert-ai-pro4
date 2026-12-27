@@ -3760,7 +3760,14 @@ app.use(function (err, req, res, next) {
     ? "The request could not be completed."
     : rawMessage);
 });
-
+// Platform notifications endpoint to fix 404/500 errors
+app.get("/api/platform/notifications", function (req, res) {
+  try {
+    res.json({ notifications: [] });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 if (process.env.VERCEL !== "1") {
   app.listen(PORT, function () {
     console.log(OWNER_DEFAULT + "'s Assistant server running on port " + PORT);
