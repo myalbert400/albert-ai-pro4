@@ -1,7 +1,27 @@
 const express=require('express');const security=require('./security');const session=require('express-session');const PgSession=require('connect-pg-simple')(session);const argon2=require('argon2');const {Pool}=require('pg');const {z}=require('zod');const crypto=require('node:crypto');
 const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.PGSSLMODE==='require'?{rejectUnauthorized:true}:undefined,max:10});const router=express.Router();const prod=process.env.NODE_ENV==='production';
 const reg=z.object({email:z.string().email().max(320),password:z.string().min(12).max(128),name:z.string().trim().min(2).max(120)});const login=z.object({email:z.string().email().max(320),password:z.string().min(1).max(128)});
-function sessionMiddleware(){if((!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32)&&prod)throw Error('SESSION_SECRET must contain at least 32 characters');return session({name:'albert.sid',secret:process.env.SESSION_SECRET||'dev-only-change-this-secret-before-deployment',resave:false,saveUninitialized:false,store:new PgSession({pool,tableName:'user_sessions',createTableIfMissing:true,ttl:604800}),cookie:{httpOnly:true,secure:prod,sameSite:'lax',maxAge:604800000,path:'/'}})}
+function sessionMiddleware(){
+  if((!process.env.SESSION_SECRET||process.env.SESSION_SECRET.length<32)&&prod)
+    throw Error('SESSION_SECRET must contain at least 32 characters');
+  return function(req, res, next) {
+    return session({
+      name:'albert.sid',
+      secret:process.env.SESSION_SECRET||'dev-only-change-this-secret-before-deployment',
+      resave:false,
+      saveUninitialized:false,
+      proxy: true,
+      store:new PgSession({pool,tableName:'user_sessions',createTableIfMissing:true,ttl:604800}),
+      cookie:{
+        httpOnly:true,
+        secure:prod,
+        sameSite:'lax',
+        maxAge:604800000,
+        path:'/'
+      }
+    })(req, res, next);
+  }
+}
 const SESSION_TTL_MS=7*24*60*60*1000;
 function sessionHash(id){return security.hashToken(id);}
 async function registerSession(req,user){
