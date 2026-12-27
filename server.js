@@ -32,6 +32,11 @@ const OWNER_DEFAULT = (process.env.APP_OWNER_NAME || "Albert").trim() || "Albert
 const MAX_FILE_BYTES = 35 * 1024 * 1024;
 const MAX_TOTAL_CONTEXT_CHARS = 36000;
 
+// --- Platform notifications safe endpoint (Placed at the very top to prevent UUID/Database errors) ---
+app.get("/api/platform/notifications", function (req, res) {
+  return res.status(200).json({ notifications: [] });
+});
+
 const IS_VERCEL = process.env.VERCEL === "1";
 const BASE_STORAGE_DIR = IS_VERCEL
   ? path.join("/tmp", "alberts-vault")
