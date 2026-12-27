@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: albert_ai
+      POSTGRES_USER: albert
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U albert -d albert_ai"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://albert:${POSTGRES_PASSWORD}@db:5432/albert_ai
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?Set GEMINI_API_KEY}
+      OWNER_EMAIL: ${OWNER_EMAIL:?Set OWNER_EMAIL}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:?Set OWNER_PASSWORD}
+      OWNER_NAME: ${OWNER_NAME:-Albert}
+      APP_OWNER_NAME: ${OWNER_NAME:-Albert}
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      TRUST_PROXY: "1"
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
+      LEGACY_VAULT_TENANT_ID: ${LEGACY_VAULT_TENANT_ID:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      REPLICATE_API_TOKEN: ${REPLICATE_API_TOKEN:-}
+      REPLICATE_VIDEO_MODEL: ${REPLICATE_VIDEO_MODEL:-bytedance/seedance-1-pro}
+      REPLICATE_VIDEO_IMAGE_FIELD: ${REPLICATE_VIDEO_IMAGE_FIELD:-image}
+      DATA_DIR: /var/lib/albert-ai
+    expose: ["3000"]
+    volumes: [app_data:/var/lib/albert-ai]
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  postgres_data:
+  app_data:
+  caddy_data:
+  caddy_config:

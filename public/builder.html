@@ -1,0 +1,17 @@
+<!doctype html><html lang="am"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ድረ-ገጽ እና አፕ መፍጠሪያ</title><link rel="stylesheet" href="/theme.css">
+<style>body{font-family:system-ui;max-width:1100px;margin:auto;padding:16px}textarea{width:100%;box-sizing:border-box}#code{height:420px;font-family:monospace}iframe{width:100%;height:420px;background:#fff;border:0;border-radius:12px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}button,select{padding:10px;margin:4px 4px 4px 0}</style></head><body>
+<p><a href="/">← ወደ ቻት</a></p><h2>ድረ-ገጽ እና አፕ መፍጠሪያ</h2>
+<textarea id="ask" rows="3" placeholder="ምን እንዲሠራ ይፈልጋሉ? ወይም ምን ይቀየር?"></textarea>
+<select id="kind"><option value="site">ድረ-ገጽ</option><option value="app">አፕ</option><option value="full">ሙሉ ፕሮጀክት + database (enterprise)</option></select>
+<button id="go">ፍጠር / አስተካክል</button><button id="new">አዲስ ጀምር</button><button id="save">አውርድ</button><button id="pwa">የስልክ አፕ ጥቅል (PWA)</button><p id="msg"></p>
+<div class="row"><textarea id="code" spellcheck="false" placeholder="ኮዱ እዚህ ይታያል፤ በእጅዎም ማስተካከል ይችላሉ"></textarea><iframe id="view" sandbox="allow-scripts"></iframe></div>
+<script>
+const $=(i)=>document.getElementById(i);
+// In a full project only the front-end page can be previewed here.
+function preview(){const c=$('code').value;const m=c.split(/^=== FILE: (.+?) ===\s*$/m);const i=m.indexOf('public/index.html');$('view').srcdoc=m.length>1?(i>0?m[i+1]:''):c}
+async function post(url,body){const t=await (await fetch('/api/auth/csrf')).json();const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':t.csrfToken},body:JSON.stringify(body)});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'መጀመሪያ ይግቡ');return r}
+$('go').onclick=async()=>{$('go').disabled=true;$('msg').textContent='እየሠራሁ ነው… እስከ 2 ደቂቃ ሊወስድ ይችላል።';try{$('code').value=(await (await post('/api/platform/build',{kind:$('kind').value,prompt:$('ask').value,code:$('code').value})).json()).code;preview();$('msg').textContent='ተሠርቷል።'}catch(e){$('msg').textContent=e.message}$('go').disabled=false};
+$('code').oninput=preview;$('new').onclick=()=>{$('code').value='';preview()};
+$('pwa').onclick=async()=>{const c=$('code').value;if(!c||c.startsWith('=== FILE:'))return;try{const a=document.createElement('a');a.href=URL.createObjectURL(await (await post('/api/platform/zip',{code:c,pwa:true})).blob());a.download='my-app-pwa.zip';a.click();$('msg').textContent='ፋይሎቹን በHTTPS ላይ አስቀምጠው አድራሻውን pwabuilder.com ላይ ያስገቡ፤ APK ያወርዳሉ።'}catch(e){$('msg').textContent=e.message}};
+$('save').onclick=async()=>{const c=$('code').value;if(!c)return;try{const full=c.startsWith('=== FILE:');const blob=full?await (await post('/api/platform/zip',{code:c})).blob():new Blob([c],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=full?'project.zip':'my-app.html';a.click()}catch(e){$('msg').textContent=e.message}};
+</script></body></html>

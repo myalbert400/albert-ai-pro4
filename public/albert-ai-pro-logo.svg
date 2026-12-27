@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<rect width="512" height="512" fill="#050707"/>
+<defs><clipPath id="a"><path clip-rule="evenodd" d="M222 72H290L448 436H354L322 356H190L158 436H64ZM256 184L220 288H292Z"/></clipPath></defs>
+<g clip-path="url(#a)">
+<rect y="72" width="512" height="68" fill="#19b86c"/>
+<rect y="148" width="512" height="68" fill="#239cf2"/>
+<rect y="224" width="512" height="68" fill="#e8c51a"/>
+<rect y="300" width="512" height="68" fill="#ed2875"/>
+<rect y="376" width="512" height="68" fill="#8b42ec"/>
+</g>
+</svg>

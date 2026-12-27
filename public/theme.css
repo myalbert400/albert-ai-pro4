@@ -1,0 +1,70 @@
+:root,:root[data-theme]{color-scheme:dark;--bg:#0b0d17;--panel:#121524;--panel-solid:#121524;--panel2:#1a1e32;--panel-2:#1a1e32;--panel-3:#242a45;--line:#2a2f4a;--border:#2a2f4a;--text:#f3f4ff;--muted:#9aa1c4;--accent:#7c5cff;--accent-2:#2499ff;--cyan:#59d0ff;--emerald:#2ed39a}
+html body{background:var(--bg)!important;color:var(--text)!important}
+body::after{content:"";position:fixed;left:0;right:0;top:0;height:4px;z-index:200;background:linear-gradient(90deg,#1fc47a,#2499ff,#f2c318,#ff2f7d,#9b3fe0)}
+aside,.side,main>header,.controls,.quick-bar,.composer{background:rgba(18,21,36,.82)!important;backdrop-filter:blur(18px);border-color:var(--line)!important;box-shadow:none!important}
+.card,.profile-card,.authcard,#guest section,#member section,#admin section,.chart-card,.analytics-panel{background:linear-gradient(160deg,#1b1f36,#131627)!important;border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:0 8px 28px rgba(0,0,0,.35)!important;color:var(--text)!important}
+h1,h2,h3,h4,b,strong,label,.brand,.brand-title,.profile-display-name,.chart-title{color:var(--text)!important;-webkit-text-fill-color:var(--text)!important}
+.muted,small,.profile-display-bio,.chart-sub,.authhero-copy p,.authhero-foot,.creator-credit,.creator-credit *{color:var(--muted)!important}
+input,select,textarea{background:#0f1220!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:12px!important}
+button,.file-btn-label,.quick-pill{background:#232842!important;color:#e6e8ff!important;border:1px solid transparent!important;border-radius:12px!important}
+.quick-pill,.status-pill,.pill{border-radius:99px!important}
+button.primary,.primary,.composer button[onclick*="send"],#sendBtn,.studio-card button:not(.secondary),#camStartBtn,#rb,#ub{background:var(--accent)!important;color:#fff!important}
+.status-pill,.pill,.tag,.badge,.tech-chip{background:#1c2036!important;color:#cdd2f5!important;border-color:var(--line)!important}
+.msg{border-radius:20px!important;line-height:1.7}
+.msg.bot{background:#171b2e!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:0 4px 16px rgba(35,40,90,.06)}
+.msg.user{background:var(--accent)!important;color:#fff!important;border:0!important}
+.msg.user *{color:#fff!important}
+.msg-avatar,.avatar{background:var(--accent)!important;color:#fff!important;border:0!important}
+#chat{background:var(--bg)!important;padding-left:max(18px,calc((100% - 820px)/2))!important;padding-right:max(18px,calc((100% - 820px)/2))!important}
+.composer{display:flex!important;flex-wrap:wrap!important;gap:8px;align-items:center}
+.composer textarea{order:-1;flex:1 0 100%!important;width:100%!important;min-height:58px}
+#sendBtn{margin-left:auto;order:9;padding-left:28px;padding-right:28px}
+.dash-link,a{color:#a99bff!important}
+.authwrap{background:radial-gradient(circle at 15% 20%,rgba(124,92,255,.28),transparent 45%),radial-gradient(circle at 85% 80%,rgba(36,153,255,.2),transparent 45%),#0b0d17!important}
+.authhero,.authhero h1,.authhero-brand{color:var(--text)!important;background-color:transparent}
+.authhero-features>*,.authhero-features>* *{background:#161a2d!important;border-color:var(--line)!important}
+.eyebrow{display:none!important}
+.account-link{display:block;text-align:center;margin-top:16px;font-weight:600}
+:focus-visible{outline:3px solid #8f86ff!important;outline-offset:2px}
+.authhero h1 *{-webkit-text-fill-color:transparent!important}
+html body{background:radial-gradient(circle at 80% 0,rgba(124,92,255,.2),transparent 42%),radial-gradient(circle at 30% 100%,rgba(36,153,255,.12),transparent 45%),var(--bg)!important}
+#chat{background:transparent!important}
+button.primary,.primary,#sendBtn,.studio-card button:not(.secondary),#camStartBtn,#rb,#ub,.msg.user{background:linear-gradient(120deg,#7c5cff,#2f7cf6)!important;color:#fff!important;box-shadow:0 8px 22px rgba(92,92,255,.35)}
+button{transition:filter .15s}button:hover{filter:brightness(1.18)}
+.composer textarea{border-radius:18px!important}
+/* Technology background. Put your own picture at public/bg.jpg to show it behind the circuit art. */
+html body{background:url('/bg.svg') repeat,linear-gradient(rgba(11,13,23,.86),rgba(11,13,23,.9)),url('/bg.jpg') center/cover fixed,#0b0d17!important}
+.authwrap{background:url('/bg.svg') repeat,radial-gradient(circle at 15% 20%,rgba(124,92,255,.3),transparent 45%),linear-gradient(rgba(11,13,23,.8),rgba(11,13,23,.85)),url('/bg.jpg') center/cover,#0b0d17!important}
+:root[data-mode="light"]{color-scheme:light;--bg:#f4f5fa;--panel:#fff;--panel2:#f4f5fa;--line:#e2e4ef;--border:#e2e4ef;--text:#171a2e;--muted:#5b6280}
+:root[data-mode="light"] body{background:url('/bg.svg') repeat,#f4f5fa!important}
+:root[data-mode="light"] :is(aside,.side,main>header,.controls,.quick-bar,.composer,#sidepane,.card,.profile-card,.msg.bot,input,select,textarea){background:#fff!important;color:#171a2e!important}
+:root[data-mode="light"] :is(button:not(#sendBtn),.quick-pill,.status-pill){background:#eceefa!important;color:#2b2f57!important}
+#menuBtn{display:none}
+@media (max-width:760px){
+ #menuBtn{display:inline-block;position:fixed;left:10px;bottom:10px;z-index:300}
+ #sidepane{position:fixed!important;inset:0 auto 0 0;width:86vw!important;overflow:auto;z-index:250;transform:translateX(-105%);transition:transform .2s;background:#121524!important}
+ #sidepane.open{transform:none}
+ main{width:100%!important;min-width:0}
+ .composer{padding-left:56px!important}
+}
+/* On phones the two toolbars scroll sideways so the chat keeps the screen. */
+@media (max-width:760px){.controls,.quick-bar,.quick-bar>div{flex-wrap:nowrap!important;overflow-x:auto;white-space:nowrap}.controls>*,.quick-bar *{flex:0 0 auto!important}.quick-bar>div{width:auto!important}}
+/* Softer depth and motion on cards and buttons. */
+.card,.profile-card,.authcard,#member section,#guest section,#admin section,.msg{transition:transform .18s,box-shadow .18s}
+.card:hover,#member section:hover,#admin section:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(124,92,255,.22)!important}
+#admin #list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* RC84: complete, persistent theme preference for portal and assistant. */
+.pref-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.pref-controls select,[data-pref-language]{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text)}
+[data-pref-theme]{white-space:nowrap}
+:root[data-mode="light"] body{background:radial-gradient(ellipse at 80% -20%,#e5eaff 0,transparent 42%),var(--bg)!important;color:var(--text)!important}
+:root[data-mode="light"] .side{background:#ffffffed!important;border-color:var(--line)!important}
+:root[data-mode="light"] .card,:root[data-mode="light"] .authcard{background:linear-gradient(145deg,#fff,#f5f6fc)!important;color:var(--text)!important;box-shadow:0 8px 28px rgba(35,45,90,.08)!important}
+:root[data-mode="light"] .nav button,:root[data-mode="light"] .quick button,:root[data-mode="light"] button:not(.primary){color:#252943!important}
+:root[data-mode="light"] .field input,:root[data-mode="light"] .videoform textarea,:root[data-mode="light"] .videoform input[type=file]{background:#fff!important;color:#171a2e!important}
+:root[data-mode="light"] .google-signin{color:#20243b!important;background:#fff!important}
+:root[data-mode="light"] .tag{background:#e9e7ff!important;color:#5144a8!important}
+:root[data-mode="light"] .table td,:root[data-mode="light"] .table th{border-color:#e2e4ef!important;color:#252943!important}
+@media(max-width:700px){.pref-controls{justify-content:center}.top [data-pref-language]{max-width:110px}}

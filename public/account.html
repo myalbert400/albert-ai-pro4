@@ -1,0 +1,54 @@
+<!doctype html><html lang="am"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>መለያ</title>
+<style>body{font-family:system-ui,sans-serif;background:#090e1b;color:#eef4ff;max-width:640px;margin:auto;padding:16px}section{background:#111a2c;border-radius:12px;padding:14px;margin:12px 0}input,select,button{font:inherit;padding:9px;border-radius:8px;border:1px solid #263650;margin:4px 4px 4px 0;background:#162238;color:inherit}button{cursor:pointer;background:#4a3fd0}a{color:#8be}.hide{display:none}</style><link rel="stylesheet" href="/theme.css"></head><body>
+<p><a href="/privacy.html">📄 ደንብና ግላዊነት</a></p><p><a href="/portal">← ወደ መግቢያ</a></p><p id="msg"></p>
+<div id="guest" class="hide"><section><h3>አዲስ ምዝገባ (ነፃ)</h3><input id="rn" placeholder="ስም"><input id="re" type="email" placeholder="ኢሜይል"><input id="rp" type="password" placeholder="የይለፍ ቃል (12+)"><button id="rb">ተመዝገብ</button></section>
+<section><h3>የይለፍ ቃል ረሱ?</h3><input id="fe" type="email" placeholder="ኢሜይል"><button id="fb">ለአስተዳዳሪ ላክ</button></section></div>
+<div id="member" class="hide"><p><a href="/builder">🛠 ድረ-ገጽ እና አፕ መፍጠሪያ</a></p><section><h3>የውይይት ታሪክ</h3><button id="ca">ሁሉንም ምረጥ</button><button id="cd">የተመረጡትን ሰርዝ</button><div id="chats"></div></section><section><h3>መለያዬን ሰርዝ</h3><input id="dp" type="password" placeholder="የይለፍ ቃል"><button id="db">መለያና ፋይሎቼን ሰርዝ</button></section><section><h3 id="who"></h3><select id="want"><option>free</option><option>pro</option><option>team</option><option>enterprise</option></select><button id="ub">ዕቅድ ቀይር ብለህ ጠይቅ</button><p><button id="pb">የፍቅረኛ ሚና ፍቃድ ጠይቅ (18+)</button></p></section></div>
+<div id="admin" class="hide"><section><h3>ቅንብሮች</h3><p id="rs"></p><button id="rt"></button><p><input id="an" placeholder="ለሁሉም ማስታወቂያ" maxlength="500"><button id="ab">አሳይ (ባዶ = አጥፋ)</button></p></section><h3>ተጠቃሚዎች</h3><div id="list"></div><p id="totals"></p><h3>አጠቃቀም (7 ቀን)</h3><div id="stats"></div><h3>የባለቤት መዝገብ</h3><div id="log"></div><h3>የችግር ሪፖርቶች</h3><div id="reports"></div><h3 id="ft">ፋይሎች</h3><div id="files"></div></div>
+<script>
+const $=(i)=>document.getElementById(i);let token='';
+const say=(t)=>{$('msg').textContent=t};
+async function api(url,body){const o=body?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':token},body:JSON.stringify(body)}:{};const r=await fetch(url,o);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d}
+const act=(fn)=>async()=>{try{const d=await fn();if(d)say(d.message||'')}catch(e){say(e.message)}};
+$('rb').onclick=act(()=>api('/api/auth/account/register',{name:$('rn').value,email:$('re').value,password:$('rp').value}));
+$('fb').onclick=act(()=>api('/api/auth/account/forgot',{email:$('fe').value}));
+$('ub').onclick=act(()=>api('/api/platform/upgrade',{plan:$('want').value}));
+$('pb').onclick=act(()=>api('/api/platform/partner-request',{}));
+$('db').onclick=act(async()=>{if($('db').dataset.sure)return api('/api/platform/delete-me',{password:$('dp').value});$('db').dataset.sure=1;$('db').textContent='እርግጠኛ ነዎት? ደግመው ይጫኑ'});
+let open=true;
+async function loadSettings(){const s=await api('/api/platform/settings');open=s.registration!=='closed';$('rs').textContent='ምዝገባ፦ '+(open?'ክፍት':'ዝግ');$('rt').textContent=open?'ምዝገባ ዝጋ':'ምዝገባ ክፈት';$('an').value=s.announcement}
+const saveSettings=(body)=>act(async()=>{const d=await api('/api/platform/settings',body);await loadSettings();return d})();
+$('rt').onclick=()=>saveSettings({registration:open?'closed':'open'});
+$('ab').onclick=()=>saveSettings({announcement:$('an').value});
+async function loadStats(){const {days,log}=await api('/api/platform/stats');$('stats').textContent='';$('log').textContent='';
+const max=Math.max(1,...days.map(d=>d.n));for(const d of days){const r=el('div',d.day+'፦ '+d.n,$('stats'));const b=el('div','',r);b.style.cssText='height:8px;border-radius:4px;background:#7c5cff;width:'+(d.n/max*100)+'%'}
+for(const l of log)el('div',String(l.created_at).slice(0,16).replace('T',' ')+' | '+l.action+' | '+l.target,$('log'))}
+async function loadChats(){const {chats}=await api('/api/platform/chats');$('chats').textContent='';for(const c of chats){const l=el('label','',$('chats'));l.style.display='block';const b=document.createElement('input');b.type='checkbox';b.value=c.id;l.append(b,' '+c.title+' ('+String(c.updated_at).slice(0,10)+')')}}
+const boxes=()=>[...document.querySelectorAll('#chats input')];
+$('ca').onclick=()=>boxes().forEach(b=>b.checked=true);
+$('cd').onclick=act(async()=>{const ids=boxes().filter(b=>b.checked).map(b=>b.value);if(!ids.length)return;if(!$('cd').dataset.sure){$('cd').dataset.sure=1;$('cd').textContent='እርግጠኛ ነዎት? ደግመው ይጫኑ';return}const d=await api('/api/platform/chats/delete',{ids});delete $('cd').dataset.sure;$('cd').textContent='የተመረጡትን ሰርዝ';await loadChats();return d});
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e}
+async function loadFiles(){const {files}=await api('/api/platform/files');$('files').textContent='';
+const mb=(n)=>(n/1048576).toFixed(2)+' MB';$('ft').textContent='ፋይሎች፦ '+files.length+' ('+mb(files.reduce((a,f)=>a+f.size,0))+')';
+for(const f of files){const s=el('section','',$('files'));el('b',f.name,s);el('div',(f.owner||'-')+' | '+mb(f.size),s);
+const x=el('button','ሰርዝ',s);x.onclick=()=>{if(x.dataset.sure)act(async()=>{const d=await api('/api/platform/files/delete',{id:f.id});await loadFiles();return d})();else{x.dataset.sure=1;x.textContent='እርግጠኛ ነዎት? ደግመው ይጫኑ'}};}}
+async function load(){const {users}=await api('/api/platform/users');$('list').textContent='';$('totals').textContent='ተጠቃሚ፦ '+users.length+' | online፦ '+users.filter(u=>u.online).length+' | ጥበቃ ላይ፦ '+users.filter(u=>u.status==='pending').length+' | በዚህ ወር ጥያቄ፦ '+users.reduce((a,u)=>a+u.used,0);el('p','አሁን online፦ '+users.filter(u=>u.online).length,$('list'));
+for(const u of users){const s=el('section','',$('list'));el('b',(u.online?'🟢 ':'⚪ ')+u.name+' — '+u.email,s);
+el('div','ሁኔታ፦ '+u.status+' | ዕቅድ፦ '+u.plan+' | በዚህ ወር፦ '+u.used+' | የተመዘገበው፦ '+String(u.created_at).slice(0,10)+' | መጨረሻ የገባው፦ '+(u.last_login_at?u.last_login_at.slice(0,10):'-'),s);
+const limit={free:100,pro:3000,team:15000,enterprise:100000}[u.plan];if(u.used>=limit*0.8)el('div','⚠️ የወር ገደቡን ሊጨርስ ነው ('+u.used+'/'+limit+')',s);
+if(u.wants)el('div','⬆ የሚፈልገው ዕቅድ፦ '+u.wants,s);if(u.forgot)el('div','🔑 የይለፍ ቃል ረስቷል',s);
+const go=(extra)=>act(async()=>{const d=await api('/api/platform/users/'+u.id,extra);await load();return d});
+if(u.role==='owner'){const o=el('select','',s);for(const n of ['free','pro','team','enterprise'])el('option',n,o);o.value=u.plan;o.onchange=()=>go({action:'plan',plan:o.value})();continue}
+if(u.status!=='active')el('button','አጽድቅ',s).onclick=go({action:'approve'});else el('button','አግድ',s).onclick=go({action:'suspend'});
+for(const [k,on,label] of [['plan',u.wants,'የዕቅድ'],['partner',u.wantsPartner,'የፍቅረኛ'],['password',u.forgot,'የይለፍ ቃል']])if(on)el('button',label+' ጥያቄ አትፍቀድ',s).onclick=go({action:'reject',kind:k});
+if(u.wantsPartner)el('div','የፍቅረኛ ሚና ፍቃድ ጠይቋል (ዕድሜውን ያረጋግጡ)',s);
+if(u.partner)el('button','የፍቅረኛ ሚና ፍቃድ አንሳ',s).onclick=go({action:'partner-deny'});else el('button','18+ አረጋግጫለሁ፣ ፍቀድ',s).onclick=go({action:'partner-allow'});
+for(const [f,label] of [['image','ፎቶ መፍጠር'],['search','ፍለጋ']]){const off=(u.blocks||[]).includes(f);el('button',label+(off?' ፍቀድ':' ከልክል'),s).onclick=go({action:off?'unblock':'block',feature:f})}
+const p=el('select','',s);for(const n of ['free','pro','team','enterprise'])el('option',n,p);p.value=u.wants||u.plan;p.onchange=()=>go({action:'plan',plan:p.value})();
+if(u.wants)el('button','ዕቅዱን ፍቀድ',s).onclick=go({action:'plan',plan:u.wants});
+const w=el('input','',s);w.type='password';w.placeholder='አዲስ የይለፍ ቃል';el('button','ቀይር',s).onclick=()=>go({action:'password',password:w.value})();
+const x=el('button','ሰርዝ',s);x.onclick=()=>{if(x.dataset.sure)go({action:'delete'})();else{x.dataset.sure=1;x.textContent='እርግጠኛ ነዎት? ደግመው ይጫኑ'}};}}
+(async()=>{try{const me=await api('/api/platform/me');token=(await api('/api/auth/csrf')).csrfToken;$('member').classList.remove('hide');loadChats().catch(()=>{});$('who').textContent=me.name+' — ዕቅድ፦ '+me.plan;
+setInterval(()=>fetch('/api/platform/me'),60000);
+if(me.role==='owner'){$('admin').classList.remove('hide');await loadStats();await loadSettings();await load();await loadFiles();for(const r of (await api('/api/platform/reports')).reports)el('section',r.email+'፦ '+r.body,$('reports'))}}catch(e){$('guest').classList.remove('hide')}})();
+</script><script src="/notify.js"></script></body></html>
