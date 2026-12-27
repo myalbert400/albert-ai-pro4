@@ -10,21 +10,26 @@
   const key = (i) => i.text + '|' + (i.at || '');
   const seen = () => JSON.parse(localStorage.getItem('seenNotices') || '[]');
   const count = () => { const n = items.filter((i) => !seen().includes(key(i))).length; bell.textContent = n ? '🔔 ' + n : '🔔'; };
+  
   bell.onclick = () => {
     const open = panel.style.display === 'none';
     panel.style.display = open ? 'block' : 'none';
     if (!open) return;
     panel.textContent = '';
     if (!items.length) make('p', 'አዲስ ማሳወቂያ የለም።', panel);
+    
     for (const i of items) {
       const row = make('a', i.text, panel, 'display:block;padding:10px 4px;border-bottom:1px solid #2a2f4a;color:#f3f4ff;text-decoration:none');
-      row.href = '/account';
+      // If user is owner or admin, redirect to chat/owner panel where requests are handled, else account
+      row.href = (window.isOwner || localStorage.getItem('role') === 'owner' || document.body.textContent.includes('የባለቤት መዝገብ')) ? '/chat' : '/account';
     }
+    
     const terms = make('a', '📄 ደንብና ግላዊነት', panel, 'display:block;padding:10px 4px;color:#a99bff');
     terms.href = '/privacy.html';
     localStorage.setItem('seenNotices', JSON.stringify(items.map(key)));
     count();
   };
+
   const load = () => fetch('/api/platform/notifications').then((r) => r.ok ? r.json() : null).then((d) => {
     if (!d) return;
     wrap.style.display = 'block';
@@ -33,6 +38,7 @@
     count();
     if (fresh.length && window.Notification && Notification.permission === 'granted') new Notification('Albert AI Pro', { body: fresh[0].text });
   }).catch(() => {});
+
   bell.addEventListener('click', () => { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); });
   load();
   setInterval(load, 30000);
