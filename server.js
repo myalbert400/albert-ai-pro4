@@ -3752,7 +3752,7 @@ app.use(function (err, req, res, next) {
   console.error("Request failed:", req.method, req.path, rawMessage);
   if (req.path.startsWith("/api/")) {
     const message = process.env.NODE_ENV === "production"
-      ? "The request could not be completed. Check the server logs and service configuration."
+      ? "The request could not be completed. Check the server logs and service configuration. (code: " + String(err.code || httpStatus).slice(0, 40) + ")"
       : rawMessage.slice(0, 600);
     return res.status(httpStatus).set("Cache-Control", "no-store").json({ error: message });
   }

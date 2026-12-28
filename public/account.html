@@ -50,5 +50,5 @@ const w=el('input','',s);w.type='password';w.placeholder='አዲስ የይለፍ
 const x=el('button','ሰርዝ',s);x.onclick=()=>{if(x.dataset.sure)go({action:'delete'})();else{x.dataset.sure=1;x.textContent='እርግጠኛ ነዎት? ደግመው ይጫኑ'}};}}
 (async()=>{try{const me=await api('/api/platform/me');token=(await api('/api/auth/csrf')).csrfToken;$('member').classList.remove('hide');loadChats().catch(()=>{});$('who').textContent=me.name+' — ዕቅድ፦ '+me.plan;
 setInterval(()=>fetch('/api/platform/me'),60000);
-if(me.role==='owner'){$('admin').classList.remove('hide');const reports=async()=>{for(const r of (await api('/api/platform/reports')).reports)el('section',r.email+'፦ '+r.body,$('reports'))};for(const f of [loadSettings,load,loadStats,loadFiles,reports]){try{await f()}catch(e){say(e.message)}}}}catch(e){$('guest').classList.remove('hide')}})();
+if(me.role==='owner'){$('admin').classList.remove('hide');const reports=async()=>{for(const r of (await api('/api/platform/reports')).reports)el('section',r.email+'፦ '+r.body,$('reports'))};const failed=[];for(const [label,f] of [['ቅንብሮች',loadSettings],['ተጠቃሚዎች',load],['አጠቃቀም',loadStats],['ፋይሎች',loadFiles],['ሪፖርቶች',reports]]){try{await f()}catch(e){failed.push(label+'፦ '+e.message);say(failed.join(' | '))}}}}catch(e){$('guest').classList.remove('hide')}})();
 </script><script src="/notify.js"></script></body></html>
