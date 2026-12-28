@@ -1,4 +1,4 @@
-// Notification bell and terms link, shared by the dashboard, account and chat pages.
+// Notification bell, shared by the dashboard, account and chat pages.
 (function () {
   if (window.notifyLoaded) return;
   window.notifyLoaded = true;
@@ -20,12 +20,8 @@
     
     for (const i of items) {
       const row = make('a', i.text, panel, 'display:block;padding:10px 4px;border-bottom:1px solid #2a2f4a;color:#f3f4ff;text-decoration:none');
-      // If user is owner or admin, redirect to chat/owner panel where requests are handled, else account
-      row.href = (window.isOwner || localStorage.getItem('role') === 'owner' || document.body.textContent.includes('የባለቤት መዝገብ')) ? '/chat' : '/account';
+      row.href = '/account';
     }
-    
-    const terms = make('a', '📄 ደንብና ግላዊነት', panel, 'display:block;padding:10px 4px;color:#a99bff');
-    terms.href = '/privacy.html';
     localStorage.setItem('seenNotices', JSON.stringify(items.map(key)));
     count();
   };

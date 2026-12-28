@@ -13,7 +13,7 @@ module.exports = function extras(app, auth, vault) {
     .catch((e) => { ready = null; throw e; }));
   const route = (method, url, fn) => app[method](url, auth.requireUser, (req, res, next) => ensure().then(() => fn(req, res, req.session.user.id)).catch(next));
 
-  for (const file of ['extras.js', 'privacy.html', 'manifest.json', 'icon.svg', 'bg.svg', 'bg.jpg', 'notify.js']) {
+  for (const file of ['extras.js', 'manifest.json', 'icon.svg', 'bg.svg', 'bg.jpg', 'notify.js']) {
     app.get('/' + file, (req, res) => res.sendFile(path.join(__dirname, 'public', file), (e) => { if (e && !res.headersSent) res.status(404).end(); }));
   }
   route('get', '/api/platform/notes', async (req, res, me) => {

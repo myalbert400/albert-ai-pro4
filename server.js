@@ -32,11 +32,6 @@ const OWNER_DEFAULT = (process.env.APP_OWNER_NAME || "Albert").trim() || "Albert
 const MAX_FILE_BYTES = 35 * 1024 * 1024;
 const MAX_TOTAL_CONTEXT_CHARS = 36000;
 
-// --- Platform notifications safe endpoint (Placed at the very top to prevent UUID/Database errors) ---
-app.get("/api/platform/notifications", function (req, res) {
-  return res.status(200).json({ notifications: [] });
-});
-
 const IS_VERCEL = process.env.VERCEL === "1";
 const BASE_STORAGE_DIR = IS_VERCEL
   ? path.join("/tmp", "alberts-vault")
@@ -3764,14 +3759,6 @@ app.use(function (err, req, res, next) {
   return res.status(httpStatus).send(process.env.NODE_ENV === "production"
     ? "The request could not be completed."
     : rawMessage);
-});
-// Platform notifications endpoint to fix 404/500 errors
-app.get("/api/platform/notifications", function (req, res) {
-  try {
-    res.json({ notifications: [] });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
 });
 if (process.env.VERCEL !== "1") {
   app.listen(PORT, function () {

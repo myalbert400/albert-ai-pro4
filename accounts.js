@@ -41,6 +41,7 @@ module.exports = function accounts(app, auth, vault) {
     CREATE TABLE IF NOT EXISTS user_blocks(user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, feature VARCHAR(16) NOT NULL, PRIMARY KEY(user_id,feature));
     CREATE TABLE IF NOT EXISTS owner_log(id SERIAL PRIMARY KEY, action VARCHAR(24) NOT NULL, target VARCHAR(320) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
     CREATE TABLE IF NOT EXISTS user_notices(id SERIAL PRIMARY KEY, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, body VARCHAR(300) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+    CREATE TABLE IF NOT EXISTS problem_reports(id SERIAL PRIMARY KEY, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, body VARCHAR(2000) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
     CREATE TABLE IF NOT EXISTS partner_approvals(user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE)`)
     .catch((e) => { ready = null; throw e; }));
   const run = (fn) => (req, res, next) => ensure().then(() => fn(req, res)).catch(next);
@@ -72,13 +73,13 @@ module.exports = function accounts(app, auth, vault) {
       return res.status(400).json({ error: 'ስም፣ ትክክለኛ ኢሜይል እና ቢያንስ 12 ፊደል የይለፍ ቃል ያስገቡ።' });
     try {
       await db.query(`WITH t AS (INSERT INTO tenants(name) VALUES($1) RETURNING id)
-        INSERT INTO users(tenant_id,email,display_name,password_hash,status) SELECT id,$2,$3,$4,'pending' FROM t`,
+        INSERT INTO users(tenant_id,email,display_name,password_hash,status) SELECT id,$2,$3,$4,'active' FROM t`,
         [(name + ' Workspace').slice(0, 120), email, name, await hashPassword(req.body.password)]);
     } catch (e) {
       if (e.code === '23505') return res.status(409).json({ error: 'ይህ ኢሜይል ቀድሞ ተመዝግቧል።' });
       throw e;
     }
-    res.json({ message: 'ተመዝግበዋል። አስተዳዳሪው ሲያጸድቅ መግባት ይችላሉ።' });
+    res.json({ message: 'ተመዝግበዋል። አሁን መግባት ይችላሉ።' });
   }));
   pub.post('/forgot', limit, run(async (req, res) => {
     const q = await db.query('SELECT id FROM users WHERE lower(email)=$1', [cleanEmail(req.body.email)]);

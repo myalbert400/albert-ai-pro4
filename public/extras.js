@@ -89,7 +89,6 @@
     const first = document.querySelector('#chat .msg.bot');
     if (first) first.textContent = first.textContent.replace('Albert', me.name);
   }).catch(() => {});
-  const link = document.createElement('a'); link.href = '/privacy.html'; link.textContent = 'ደንብና ግላዊነት'; box.appendChild(link);
 })();
 
 // Phone menu, light/dark switch, attach buttons, history search and persona pictures.
