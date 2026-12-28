@@ -7,7 +7,7 @@
 <div id="member" class="hide"><p><a href="/builder">🛠 ድረ-ገጽ እና አፕ መፍጠሪያ</a></p><section><h3>የውይይት ታሪክ</h3><button id="ca">ሁሉንም ምረጥ</button><button id="cd">የተመረጡትን ሰርዝ</button><div id="chats"></div></section><section><h3>መለያዬን ሰርዝ</h3><input id="dp" type="password" placeholder="የይለፍ ቃል"><button id="db">መለያና ፋይሎቼን ሰርዝ</button></section><section><h3 id="who"></h3><select id="want"><option>free</option><option>pro</option><option>team</option><option>enterprise</option></select><button id="ub">ዕቅድ ቀይር ብለህ ጠይቅ</button><p><button id="pb">የፍቅረኛ ሚና ፍቃድ ጠይቅ (18+)</button></p></section></div>
 <script>
 const $=(i)=>document.getElementById(i);let token='';
-const say=(t)=>{$('msg').textContent=t};
+const say=(t)=>{const m=$('msg');m.textContent=t;m.style.cssText=t?'position:fixed;left:10px;right:10px;top:10px;z-index:500;background:#3a2f6b;padding:12px;border-radius:10px':''};
 async function api(url,body){const o=body?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':token},body:JSON.stringify(body)}:{};const r=await fetch(url,o);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d}
 const act=(fn)=>async()=>{try{const d=await fn();if(d)say(d.message||'')}catch(e){say(e.message)}};
 $('rb').onclick=act(()=>api('/api/auth/account/register',{name:$('rn').value,email:$('re').value,password:$('rp').value}));

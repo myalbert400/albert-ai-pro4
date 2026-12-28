@@ -9,20 +9,22 @@
   let items = [];
   const key = (i) => i.text + '|' + (i.at || '');
   const seen = () => JSON.parse(localStorage.getItem('seenNotices') || '[]');
-  const count = () => { const n = items.filter((i) => !seen().includes(key(i))).length; bell.textContent = n ? '🔔 ' + n : '🔔'; };
+  const unseen = () => items.filter((i) => !seen().includes(key(i)));
+  const count = () => { const n = unseen().length; bell.textContent = n ? '🔔 ' + n : '🔔'; };
   
   bell.onclick = () => {
     const open = panel.style.display === 'none';
     panel.style.display = open ? 'block' : 'none';
     if (!open) return;
     panel.textContent = '';
-    if (!items.length) make('p', 'አዲስ ማሳወቂያ የለም።', panel);
+    const list = unseen();
+    if (!list.length) make('p', 'አዲስ ማሳወቂያ የለም።', panel);
     
-    for (const i of items) {
+    for (const i of list) {
       const row = make('a', i.text, panel, 'display:block;padding:10px 4px;border-bottom:1px solid #2a2f4a;color:#f3f4ff;text-decoration:none');
       row.href = '/account';
     }
-    localStorage.setItem('seenNotices', JSON.stringify(items.map(key)));
+    localStorage.setItem('seenNotices', JSON.stringify([...new Set([...seen(), ...items.map(key)])].slice(-300)));
     count();
   };
 

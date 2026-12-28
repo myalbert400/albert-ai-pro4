@@ -9,7 +9,7 @@ module.exports = function extras(app, auth, vault) {
   let ready;
   const ensure = () => ready || (ready = db.query(`
     CREATE TABLE IF NOT EXISTS user_notes(id SERIAL PRIMARY KEY, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, note VARCHAR(300) NOT NULL);
-    CREATE TABLE IF NOT EXISTS problem_reports(id SERIAL PRIMARY KEY, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, body VARCHAR(2000) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`)
+    CREATE TABLE IF NOT EXISTS support_reports(id SERIAL PRIMARY KEY, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, body VARCHAR(2000) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`)
     .catch((e) => { ready = null; throw e; }));
   const route = (method, url, fn) => app[method](url, auth.requireUser, (req, res, next) => ensure().then(() => fn(req, res, req.session.user.id)).catch(next));
 
@@ -28,13 +28,13 @@ module.exports = function extras(app, auth, vault) {
   });
   route('post', '/api/platform/report', async (req, res, me) => {
     const body = String(req.body.body || '').trim().slice(0, 2000);
-    if (body) await db.query('INSERT INTO problem_reports(user_id,body) VALUES($1,$2)', [me, body]);
+    if (body) await db.query('INSERT INTO support_reports(user_id,body) VALUES($1,$2)', [me, body]);
     res.json({ message: 'ተልኳል። እናመሰግናለን።' });
   });
   route('get', '/api/platform/reports', async (req, res, me) => {
     const owner = await db.query("SELECT 1 FROM users WHERE id=$1 AND role='owner'", [me]);
     if (!owner.rowCount) return res.status(403).json({ error: 'Owner access required' });
-    const q = await db.query('SELECT u.email,r.body,r.created_at FROM problem_reports r JOIN users u ON u.id::text=r.user_id::text ORDER BY r.id DESC LIMIT 100');
+    const q = await db.query('SELECT u.email,r.body,r.created_at FROM support_reports r JOIN users u ON u.id::text=r.user_id::text ORDER BY r.id DESC LIMIT 100');
     res.json({ reports: q.rows });
   });
   route('post', '/api/platform/delete-me', async (req, res, me) => {

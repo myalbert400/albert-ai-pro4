@@ -41,13 +41,15 @@ module.exports = function accounts(app, auth, vault) {
     CREATE TABLE IF NOT EXISTS user_blocks(user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, feature VARCHAR(16) NOT NULL, PRIMARY KEY(user_id,feature));
     CREATE TABLE IF NOT EXISTS owner_log(id SERIAL PRIMARY KEY, action VARCHAR(24) NOT NULL, target VARCHAR(320) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
     CREATE TABLE IF NOT EXISTS user_notices(id SERIAL PRIMARY KEY, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, body VARCHAR(300) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
-    CREATE TABLE IF NOT EXISTS problem_reports(id SERIAL PRIMARY KEY, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, body VARCHAR(2000) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+    CREATE TABLE IF NOT EXISTS support_reports(id SERIAL PRIMARY KEY, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, body VARCHAR(2000) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
     CREATE TABLE IF NOT EXISTS partner_approvals(user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE)`)
     .catch((e) => { ready = null; throw e; }));
   const run = (fn) => (req, res, next) => ensure().then(() => fn(req, res)).catch(next);
   const limit = security.rateLimit({ windowMs: 15 * 60 * 1000, max: 5 });
-  const addRequest = (userId, kind, plan) => db.query(`INSERT INTO account_requests(user_id,kind,plan) VALUES($1,$2,$3)
-    ON CONFLICT(user_id,kind) DO UPDATE SET plan=EXCLUDED.plan, created_at=now()`, [userId, kind, plan]);
+  const addRequest = async (userId, kind, plan) => {
+    await db.query('DELETE FROM account_requests WHERE user_id::text=$1::text AND kind=$2', [userId, kind]);
+    await db.query('INSERT INTO account_requests(user_id,kind,plan) VALUES($1,$2,$3)', [userId, kind, plan]);
+  };
 
   app.get('/theme.css', (req, res) => res.sendFile(path.join(__dirname, 'public', 'theme.css')));
   const settings = async () => Object.fromEntries((await db.query('SELECT key,value FROM app_settings')).rows.map((r) => [r.key, r.value]));
@@ -105,7 +107,7 @@ module.exports = function accounts(app, auth, vault) {
     if (owner) {
       const q = await db.query(`SELECT email, 'register' AS kind, NULL AS plan, created_at AS at FROM users WHERE status='pending'
         UNION ALL SELECT u.email, r.kind, r.plan, r.created_at FROM account_requests r JOIN users u ON u.id::text=r.user_id::text
-        UNION ALL SELECT u.email, 'report', NULL, p.created_at FROM problem_reports p JOIN users u ON u.id::text=p.user_id::text WHERE p.created_at::timestamptz>now()-interval '7 days'
+        UNION ALL SELECT u.email, 'report', NULL, p.created_at FROM support_reports p JOIN users u ON u.id::text=p.user_id::text WHERE p.created_at::timestamptz>now()-interval '7 days'
         ORDER BY at DESC LIMIT 50`);
       const label = { register: 'አዲስ ምዝገባ', plan: 'የዕቅድ ጥያቄ', password: 'የይለፍ ቃል ጥያቄ', partner: 'የፍቅረኛ ሚና ፍቃድ ጥያቄ', report: 'የችግር ሪፖርት' };
       items = q.rows.map((r) => ({ text: label[r.kind] + (r.plan ? ' (' + r.plan + ')' : '') + '፦ ' + r.email, at: r.at }));
