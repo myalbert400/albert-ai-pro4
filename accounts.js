@@ -214,6 +214,34 @@ module.exports = function accounts(app, auth, vault) {
     }
     res.set('Cache-Control', 'no-store').json({ files: files.sort((a, b) => b.size - a.size) });
   }));
+  // Owner-only file details and download. Every access is written to the owner log.
+  const findFile = async (key) => {
+    const [kind, id] = String(key || '').split(':');
+    if (kind === 'db' && /^[0-9a-f-]{36}$/i.test(id)) {
+      const f = (await db.query('SELECT * FROM user_files WHERE id=$1', [id])).rows[0];
+      return f && { name: f.original_name, size: Number(f.byte_size), type: f.mime_type, date: f.created_at, userId: f.user_id, text: f.extracted_text, path: path.resolve(tenantRoot, f.storage_key) };
+    }
+    if (kind === 'vault') for (const list of vault.lists()) {
+      const f = list.find((x) => String(x.id) === id);
+      if (f) return { name: f.name, size: Number(f.size) || 0, type: f.mimeType || f.type, date: f.createdAt || f.uploadedAt, userId: f.ownerId, text: f.content, path: f.storedPath && path.resolve(f.storedPath) };
+    }
+    return null;
+  };
+  const onDisk = async (p) => !!p && p.startsWith(path.resolve(vault.root) + path.sep) && fsp.access(p).then(() => true, () => false);
+  const logAccess = (action, name) => db.query('INSERT INTO owner_log(action,target) VALUES($1,$2)', [action, String(name).slice(0, 320)]);
+  app.get('/api/platform/files/detail', auth.requireUser, requireOwner, ownerOnly(async (req, res) => {
+    const f = await findFile(req.query.id);
+    if (!f) return res.status(404).json({ error: 'ፋይሉ አልተገኘም።' });
+    await logAccess('file-view', f.name);
+    res.set('Cache-Control', 'no-store').json({ name: f.name, size: f.size, type: f.type || '-', date: f.date || null,
+      text: String(f.text || '').slice(0, 5000), canDownload: await onDisk(f.path) });
+  }));
+  app.get('/api/platform/files/download', auth.requireUser, requireOwner, ownerOnly(async (req, res) => {
+    const f = await findFile(req.query.id);
+    if (!f || !(await onDisk(f.path))) return res.status(404).json({ error: 'ፋይሉ server ላይ የለም።' });
+    await logAccess('file-download', f.name);
+    res.set('Cache-Control', 'no-store').download(f.path, f.name, { dotfiles: 'allow' });
+  }));
   app.post('/api/platform/files/delete', auth.requireUser, requireOwner, ownerOnly(async (req, res) => {
     const [kind, id] = String(req.body.id || '').split(':');
     let found = false;
