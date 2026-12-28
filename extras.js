@@ -34,7 +34,7 @@ module.exports = function extras(app, auth, vault) {
   route('get', '/api/platform/reports', async (req, res, me) => {
     const owner = await db.query("SELECT 1 FROM users WHERE id=$1 AND role='owner'", [me]);
     if (!owner.rowCount) return res.status(403).json({ error: 'Owner access required' });
-    const q = await db.query('SELECT u.email,r.body,r.created_at FROM problem_reports r JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 100');
+    const q = await db.query('SELECT u.email,r.body,r.created_at FROM problem_reports r JOIN users u ON u.id::text=r.user_id::text ORDER BY r.id DESC LIMIT 100');
     res.json({ reports: q.rows });
   });
   route('post', '/api/platform/delete-me', async (req, res, me) => {

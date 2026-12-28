@@ -90,7 +90,7 @@ module.exports = function accounts(app, auth, vault) {
 
   // Signed-in routes. The server's CSRF check covers every POST below.
   app.get('/api/platform/me', auth.requireUser, run(async (req, res) => {
-    const q = await db.query('SELECT u.display_name AS name,u.role,t.plan FROM users u JOIN tenants t ON t.id=u.tenant_id WHERE u.id=$1', [req.session.user.id]);
+    const q = await db.query('SELECT u.display_name AS name,u.role,t.plan FROM users u JOIN tenants t ON t.id::text=u.tenant_id::text WHERE u.id=$1', [req.session.user.id]);
     res.json(q.rows[0]);
   }));
   app.get('/api/platform/settings', auth.requireUser, run(async (req, res) => {
@@ -104,8 +104,8 @@ module.exports = function accounts(app, auth, vault) {
     let items;
     if (owner) {
       const q = await db.query(`SELECT email, 'register' AS kind, NULL AS plan, created_at AS at FROM users WHERE status='pending'
-        UNION ALL SELECT u.email, r.kind, r.plan, r.created_at FROM account_requests r JOIN users u ON u.id=r.user_id
-        UNION ALL SELECT u.email, 'report', NULL, p.created_at FROM problem_reports p JOIN users u ON u.id=p.user_id WHERE p.created_at>now()-interval '7 days'
+        UNION ALL SELECT u.email, r.kind, r.plan, r.created_at FROM account_requests r JOIN users u ON u.id::text=r.user_id::text
+        UNION ALL SELECT u.email, 'report', NULL, p.created_at FROM problem_reports p JOIN users u ON u.id::text=p.user_id::text WHERE p.created_at::timestamptz>now()-interval '7 days'
         ORDER BY at DESC LIMIT 50`);
       const label = { register: 'አዲስ ምዝገባ', plan: 'የዕቅድ ጥያቄ', password: 'የይለፍ ቃል ጥያቄ', partner: 'የፍቅረኛ ሚና ፍቃድ ጥያቄ', report: 'የችግር ሪፖርት' };
       items = q.rows.map((r) => ({ text: label[r.kind] + (r.plan ? ' (' + r.plan + ')' : '') + '፦ ' + r.email, at: r.at }));
@@ -132,14 +132,14 @@ module.exports = function accounts(app, auth, vault) {
 
   app.get('/api/platform/users', auth.requireUser, requireOwner, ownerOnly(async (req, res) => {
     const q = await db.query(`SELECT u.id,u.display_name AS name,u.email,u.role,u.status,t.plan,u.created_at,u.last_login_at,
-      (SELECT count(*)::int FROM usage_events e WHERE e.user_id=u.id AND e.created_at>=date_trunc('month',now())) AS used,
-      (SELECT plan FROM account_requests r WHERE r.user_id=u.id AND r.kind='plan') AS wants,
-      EXISTS(SELECT 1 FROM account_requests r WHERE r.user_id=u.id AND r.kind='password') AS forgot,
-      EXISTS(SELECT 1 FROM account_requests r WHERE r.user_id=u.id AND r.kind='partner') AS "wantsPartner",
-      EXISTS(SELECT 1 FROM partner_approvals a WHERE a.user_id=u.id) AS partner,
-      ARRAY(SELECT feature FROM user_blocks b WHERE b.user_id=u.id)::text[] AS blocks,
-      EXISTS(SELECT 1 FROM auth_sessions s WHERE s.user_id=u.id AND s.revoked_at IS NULL AND s.expires_at>now() AND s.last_seen_at>now()-interval '3 minutes') AS online
-      FROM users u JOIN tenants t ON t.id=u.tenant_id ORDER BY u.created_at DESC LIMIT 500`);
+      (SELECT count(*)::int FROM usage_events e WHERE e.user_id::text=u.id::text AND e.created_at::timestamptz>=date_trunc('month',now())) AS used,
+      (SELECT plan FROM account_requests r WHERE r.user_id::text=u.id::text AND r.kind='plan') AS wants,
+      EXISTS(SELECT 1 FROM account_requests r WHERE r.user_id::text=u.id::text AND r.kind='password') AS forgot,
+      EXISTS(SELECT 1 FROM account_requests r WHERE r.user_id::text=u.id::text AND r.kind='partner') AS "wantsPartner",
+      EXISTS(SELECT 1 FROM partner_approvals a WHERE a.user_id::text=u.id::text) AS partner,
+      ARRAY(SELECT feature FROM user_blocks b WHERE b.user_id::text=u.id::text)::text[] AS blocks,
+      EXISTS(SELECT 1 FROM auth_sessions s WHERE s.user_id::text=u.id::text AND s.revoked_at IS NULL AND s.expires_at::timestamptz>now() AND s.last_seen_at::timestamptz>now()-interval '3 minutes') AS online
+      FROM users u JOIN tenants t ON t.id::text=u.tenant_id::text ORDER BY u.created_at DESC LIMIT 500`);
     res.set('Cache-Control', 'no-store').json({ users: q.rows });
   }));
 
