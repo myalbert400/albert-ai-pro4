@@ -472,15 +472,8 @@ async function personaFor(req) {
   const user = req.session && req.session.user;
   // With accounts on, only the owner gets owner-only roles. Without accounts there is only the owner.
   const isOwner = process.env.DATABASE_URL ? Boolean(user && user.role === "owner") : true;
-  let approved = false;
-  if (!isOwner && user && auth) {
-    try {
-      const q = await auth.pool.query("SELECT 1 FROM partner_approvals WHERE user_id=$1", [user.id]);
-      approved = q.rowCount > 0;
-    } catch (err) {
-      console.error("Partner approval check failed:", err.message); // stays not approved
-    }
-  }
+  // Lover is available to all users who select the adult age setting; owner-specific tone is handled in persona.js.
+  const approved = true;
   let memory = "";
   if (user && auth) {
     try {
@@ -2398,6 +2391,7 @@ const HTML_PAGE = `<!DOCTYPE html>
         uploadingMsg: "Saving file to vault...",
         noTextExport: "No text available to export.",
         speechUnsupported: "Speech recognition is not supported in this browser.",
+        amVoiceUnavailable: "No Amharic text-to-speech voice is installed on this device. Install an Amharic voice and try again.",
         chart1Title: "Performance & Growth Trend",
         chart1Sub: "Live session & report trajectory",
         chart2Title: "Data & Usage Breakdown",
@@ -2487,6 +2481,7 @@ const HTML_PAGE = `<!DOCTYPE html>
         uploadingMsg: "ፋይሉ በማከማቻ ላይ እየተቀመጠ ነው...",
         noTextExport: "የሚወርድ ጽሁፍ የለም።",
         speechUnsupported: "ይህ አሳሽ የድምፅ ማወቂያን አይደግፍም።",
+        amVoiceUnavailable: "በዚህ መሣሪያ ላይ የአማርኛ የጽሑፍ-ወደ-ድምፅ ድምፅ አልተገኘም። እባክዎ የአማርኛ ድምፅ ይጫኑና እንደገና ይሞክሩ።",
         chart1Title: "የአፈጻጸም እና የእድገት ግራፍ",
         chart1Sub: "የትንታኔ እና የሪፖርት ሂደት",
         chart2Title: "የመረጃ እና የአጠቃቀም ክፍፍል",
@@ -3007,31 +3002,28 @@ const HTML_PAGE = `<!DOCTYPE html>
       if (!window.speechSynthesis || !text) return;
       window.speechSynthesis.cancel();
       const lang = document.getElementById("langSelect").value;
-      const clean = String(text)
-        .replace(/[#*_~>|]/g, " ")
-        .replace(/\\s+/g, " ")
-        .trim()
-        .slice(0, 1400);
+      const clean = String(text).replace(/[#*_~>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 1400);
       if (!clean) return;
       const utter = new SpeechSynthesisUtterance(clean);
       utter.lang = lang === "am" ? "am-ET" : "en-US";
       utter.rate = 1.08;
-      // Pick an installed voice for the language and the chosen gender.
       const gender = document.getElementById("personaGender").value;
       const names = gender === "female" ? ["mekdes", "female", "aria", "jenny", "zira", "samantha"]
         : ["ameha", " male", "guy", "david", "mark", "daniel"];
-      const voices = window.speechSynthesis.getVoices().filter(function (v) {
-        return v.lang.toLowerCase().indexOf(lang === "am" ? "am" : "en") === 0;
+      const languageVoices = window.speechSynthesis.getVoices().filter(function (v) {
+        const voiceLang = String(v.lang || "").toLowerCase();
+        return lang === "am" ? /^am(-|$)/i.test(voiceLang) : voiceLang.indexOf("en") === 0;
       });
-      const match = voices.find(function (v) {
-        const n = " " + v.name.toLowerCase();
+      if (lang === "am" && languageVoices.length === 0) {
+        alert(t().amVoiceUnavailable || "በዚህ መሣሪያ ላይ የአማርኛ ድምፅ አልተገኘም። የአማርኛ ድምፅ ጫኑና እንደገና ይሞክሩ።");
+        return;
+      }
+      const match = languageVoices.find(function (v) {
+        const n = " " + String(v.name || "").toLowerCase();
         return names.some(function (k) { return n.indexOf(k) !== -1; });
       });
-      if (match) utter.voice = match;
-      else {
-        if (voices[0]) utter.voice = voices[0];
-        utter.pitch = gender === "female" ? 1.25 : 0.8;
-      }
+      utter.voice = match || languageVoices[0];
+      if (!match) utter.pitch = gender === "female" ? 1.25 : 0.8;
       window.speechSynthesis.speak(utter);
     }
 
